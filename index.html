@@ -201,13 +201,18 @@ input,select,textarea{width:100%;padding:11px 12px;border:1px solid #ccd9e4;bord
  <div class="section-title"><h2>🗓️ अपनी ड्यूटी का हिसाब भर दीजिए</h2></div>
  <div class="card"><div class="notice blue-note">तारीख पर टैप करके हाज़िरी और शिफ्ट भरें। आने वाले दिनों की शिफ्ट भी भर सकते हैं, ऐप खोलने पर याद दिलाई जाएगी।</div>
   <label>महीना</label><input type="month" id="myMonth" onchange="myRender()">
-  <div class="actions"><button onclick="myEdit(myKey())">✍️ आज की ड्यूटी भरें (Manual Punch)</button></div>
+  <div class="actions"><button onclick="myEdit(myKey())">✍️ आज की ड्यूटी भरें (Manual Punch)</button><button class="secondary" onclick="myBulk()">📋 एक साथ भरें</button></div>
   <div id="myGrid" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px"></div>
   <p class="small">P = Present · H = Half Day · A = Absent · L = Paid Leave · W = Week Off</p></div>
  <div class="card"><h3>💰 सैलरी का हिसाब</h3>
   <label>वेतन का प्रकार</label><select id="myType" onchange="myPaySave()"><option value="daily">दिहाड़ी (रोज़ के हिसाब से)</option><option value="monthly">महीने की तनख्वाह</option></select>
   <label id="myRateLabel">रकम ₹</label><input type="number" min="0" inputmode="decimal" id="myRate" oninput="myPaySave()">
   <div id="myDivBox"><label>एक दिन का वेतन = महीने की सैलरी ÷</label><select id="myDiv" onchange="myPaySave()"><option value="cal">महीने के कुल दिन</option><option value="30">30</option><option value="26">26</option></select></div>
+  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="myPf" style="width:auto" onchange="myPaySave()"> 12% PF काटें</label>
+  <div id="myPfBox"><div id="myBasicBox"><label>Basic + DA हर महीने ₹ (खाली = पूरी सैलरी पर PF)</label><input type="number" min="0" inputmode="decimal" id="myBasic" oninput="myPaySave()"></div>
+  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="myCap" style="width:auto" onchange="myPaySave()"> PF सीमा ₹25,000 तक (अधिकतम ₹3,000)</label></div>
+  <label>इस महीने की अन्य कटौती ₹</label><input type="number" min="0" inputmode="decimal" id="myOther" oninput="myExtraSave()">
+  <label>कटौती किस बात की (वैकल्पिक)</label><input id="myOtherNote" placeholder="Advance / ESI / Loan" oninput="myExtraSave()">
   <div id="mySalary" style="margin-top:12px"></div></div>
 </div>
 <div class="page" id="calendarPage">
@@ -1698,7 +1703,7 @@ const MY_STORE='rj_hbm_attendance';
 const MY_SHIFTS={M:'सुबह (Morning)',E:'शाम (Evening)',N:'रात (Night)',G:'General',D12:'12 घंटे Day',N12:'12 घंटे Night'};
 const MY_SHORT={M:'सुबह',E:'शाम',N:'रात',G:'Gen',D12:'12D',N12:'12N'};
 const MY_ATT={P:['Present','#d9f5e3'],H:['Half Day','#fff1c7'],A:['Absent','#ffdede'],L:['Paid Leave','#dcecff'],W:['Week Off','#ebe4ff']};
-function myLoad(){let d={};try{d=JSON.parse(localStorage.getItem(MY_STORE))||{}}catch(e){}d.days=d.days||{};d.pay=d.pay||{type:'daily',rate:'',div:'cal'};return d}
+function myLoad(){let d={};try{d=JSON.parse(localStorage.getItem(MY_STORE))||{}}catch(e){}d.days=d.days||{};d.pay=Object.assign({type:'daily',rate:'',div:'cal',pf:true,basic:'',cap:true},d.pay);d.extra=d.extra||{};return d}
 function myStore(d){try{localStorage.setItem(MY_STORE,JSON.stringify(d));return true}catch(e){alert('सेव नहीं हो पाया।');return false}}
 function myKey(offset=0){let d=new Date();d.setDate(d.getDate()+offset);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function myNice(k){return new Date(k+'T00:00:00').toLocaleDateString('hi-IN',{weekday:'long',day:'numeric',month:'long'})}
@@ -1710,7 +1715,8 @@ function myRender(){
   h+=`<button type="button" onclick="myEdit('${k}')" style="padding:4px 0;min-width:0;min-height:50px;border-radius:9px;color:#123b5d;background:${MY_ATT[e.att]?MY_ATT[e.att][1]:'#f4f7fa'};border:${k===today?'2px solid #1769a6':'1px solid #d8e4ee'};font-size:11px;line-height:1.3"><b>${n}</b><br>${e.att||'&nbsp;'}<br><span style="font-size:9px">${MY_SHORT[e.shift]||'&nbsp;'}</span></button>`}
  document.getElementById('myGrid').innerHTML=h;
  document.getElementById('myType').value=d.pay.type;document.getElementById('myDiv').value=d.pay.div;
- let r=document.getElementById('myRate');if(document.activeElement!==r)r.value=d.pay.rate;
+ let x=d.extra[m]||{};[['myRate',d.pay.rate],['myBasic',d.pay.basic],['myOther',x.amount||''],['myOtherNote',x.note||'']].forEach(([id,val])=>{let el=document.getElementById(id);if(document.activeElement!==el)el.value=val});
+ document.getElementById('myPf').checked=d.pay.pf;document.getElementById('myCap').checked=d.pay.cap;
  mySalary();
 }
 function myCalc(d,m){
@@ -1719,16 +1725,27 @@ function myCalc(d,m){
  let rate=Math.max(0,Number(d.pay.rate)||0),res={c,days,rate};
  if(d.pay.type==='daily'){res.paid=c.P+c.H*0.5+c.L;res.total=res.paid*rate}
  else{let div=d.pay.div==='cal'?days:Number(d.pay.div);res.perDay=rate/div;res.cut=c.A+c.H*0.5;res.total=c.A===days?0:Math.max(0,rate-res.perDay*res.cut)}
+ // PF: monthly Basic+DA is reduced in the same ratio as the earned salary
+ let basic=d.pay.type==='monthly'?Math.max(0,Number(d.pay.basic)||0):0;
+ res.pfBase=basic&&rate?Math.min(basic,rate)*res.total/rate:res.total;
+ if(d.pay.cap)res.pfBase=Math.min(res.pfBase,25000);
+ res.pf=d.pay.pf?Math.round(res.pfBase*0.12):0;
+ res.other=Math.max(0,Number((d.extra[m]||{}).amount)||0);
+ res.net=res.total-res.pf-res.other;
  return res;
 }
+function myExtraSave(){let d=myLoad();d.extra[myMonthValue()]={amount:document.getElementById('myOther').value,note:document.getElementById('myOtherNote').value};myStore(d);mySalary()}
 function mySalary(){
  let d=myLoad(),x=myCalc(d,myMonthValue()),daily=d.pay.type==='daily',rs=v=>'₹'+v.toLocaleString('en-IN',{maximumFractionDigits:2});
  document.getElementById('myRateLabel').textContent=daily?'एक दिन की दिहाड़ी ₹':'महीने की सैलरी ₹';
  document.getElementById('myDivBox').style.display=daily?'none':'block';
+ document.getElementById('myBasicBox').style.display=daily?'none':'block';
+ document.getElementById('myPfBox').style.display=d.pay.pf?'block':'none';
+ let note=esc((d.extra[myMonthValue()]||{}).note);
  let counts=Object.keys(MY_ATT).map(k=>`${MY_ATT[k][0]}: <b>${x.c[k]}</b>`).join(' · ');
- document.getElementById('mySalary').innerHTML=`<p>${counts}</p><div class="notice blue-note"><div style="font-size:22px;font-weight:800">अनुमानित सैलरी: ${rs(x.total)}</div>${daily?`${x.paid} दिन × ${rs(x.rate)} (Present + आधा Half Day + Paid Leave)`:`${rs(x.rate)} − कटौती ${x.cut} दिन × ${rs(x.perDay)}<br>खाली दिन पूरे वेतन वाले माने गए हैं।`}</div><p class="small">PF, ESI, ओवरटाइम या अन्य कटौती इसमें शामिल नहीं हैं।</p>`;
+ document.getElementById('mySalary').innerHTML=`<p>${counts}</p><div class="notice blue-note"><div style="font-size:22px;font-weight:800">कटौती से पहले: ${rs(x.total)}</div>${daily?`${x.paid} दिन × ${rs(x.rate)} (Present + आधा Half Day + Paid Leave)`:`${rs(x.rate)} − कटौती ${x.cut} दिन × ${rs(x.perDay)}<br>खाली दिन पूरे वेतन वाले माने गए हैं।`}</div><p>${d.pay.pf?`PF (12% × ${rs(x.pfBase)}): <b>− ${rs(x.pf)}</b><br>`:''}अन्य कटौती${note?' ('+note+')':''}: <b>− ${rs(x.other)}</b></p><div class="notice blue-note"><div style="font-size:22px;font-weight:800">हाथ में अनुमानित: ${rs(x.net)}</div></div><p class="small">ESI, टैक्स या ओवरटाइम अपने-आप नहीं जुड़ते। सही रकम अपनी सैलरी स्लिप से मिलाएँ।</p>`;
 }
-function myPaySave(){let d=myLoad();d.pay={type:document.getElementById('myType').value,rate:document.getElementById('myRate').value,div:document.getElementById('myDiv').value};myStore(d);mySalary()}
+function myPaySave(){let d=myLoad();let v=id=>document.getElementById(id);d.pay={type:v('myType').value,rate:v('myRate').value,div:v('myDiv').value,pf:v('myPf').checked,basic:v('myBasic').value,cap:v('myCap').checked};myStore(d);mySalary()}
 function myEdit(k){
  let e=myLoad().days[k]||{},future=k>myKey(),opt=(list,sel)=>'<option value="">— चुनें —</option>'+list.map(([v,t])=>`<option value="${v}" ${v===sel?'selected':''}>${t}</option>`).join('');
  openModal(`<button class="close" onclick="closeModal()">✕</button><h2>${myNice(k)}</h2><label>हाज़िरी</label><select id="myAtt">${opt(Object.entries(MY_ATT).filter(([v])=>!future||v==='L'||v==='W').map(([v,a])=>[v,a[0]]),e.att)}</select><label>शिफ्ट</label><select id="myShift">${opt(Object.entries(MY_SHIFTS),e.shift)}</select><div class="formgrid"><div><label>आने का समय</label><input type="time" id="myIn" value="${esc(e.in)}"></div><div><label>जाने का समय</label><input type="time" id="myOut" value="${esc(e.out)}"></div></div><div class="actions"><button onclick="mySaveDay('${k}')">Save</button><button class="danger" onclick="mySaveDay('${k}',true)">साफ करें</button></div>`);
@@ -1737,6 +1754,28 @@ function mySaveDay(k,clear){
  let d=myLoad(),v=id=>document.getElementById(id).value,e={att:v('myAtt'),shift:v('myShift'),in:v('myIn'),out:v('myOut')};
  if(clear||!(e.att||e.shift||e.in||e.out))delete d.days[k];else d.days[k]=e;
  if(!myStore(d))return;closeModal();document.getElementById('myMonth').value=k.slice(0,7);myRender();
+}
+function myBulk(){
+ let m=myMonthValue(),[y,mo]=m.split('-').map(Number),last=m+'-'+String(new Date(y,mo,0).getDate()).padStart(2,'0');
+ let opts=list=>list.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+ openModal(`<button class="close" onclick="closeModal()">✕</button><h2>📋 एक साथ ड्यूटी भरें</h2><div class="formgrid"><div><label>किस तारीख से</label><input type="date" id="myFrom" value="${m}-01"></div><div><label>किस तारीख तक</label><input type="date" id="myTo" value="${last}"></div></div><label>शिफ्ट</label><select id="myBShift">${opts([['','— चुनें —'],...Object.entries(MY_SHIFTS)])}</select><label>हाज़िरी (सिर्फ़ आज तक की तारीखों पर लगेगी)</label><select id="myBAtt">${opts([['','सिर्फ़ शिफ्ट भरें'],['P','Present'],['H','Half Day'],['A','Absent'],['L','Paid Leave']])}</select><label>हफ्ते की छुट्टी (Week Off)</label><select id="myBOff">${opts([['','कोई नहीं'],...['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'].map((t,i)=>[i,t])])}</select><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="myBOver" style="width:auto"> पहले से भरी तारीखें भी बदलें</label><div class="actions"><button onclick="myBulkSave()">सब भरें</button></div><div class="notice">बाद में किसी भी तारीख पर टैप करके बदलाव कर सकते हैं।</div>`);
+}
+function myBulkSave(){
+ let v=id=>document.getElementById(id).value,from=v('myFrom'),to=v('myTo'),shift=v('myBShift'),att=v('myBAtt'),off=v('myBOff'),over=document.getElementById('myBOver').checked;
+ if(!from||!to||from>to)return alert('तारीख सही चुनें');
+ if(!shift&&!att&&off==='')return alert('शिफ्ट, हाज़िरी या Week Off चुनें');
+ let list=[],day=new Date(from+'T00:00:00');
+ for(;list.length<=62;day.setDate(day.getDate()+1)){let k=day.getFullYear()+'-'+String(day.getMonth()+1).padStart(2,'0')+'-'+String(day.getDate()).padStart(2,'0');if(k>to)break;list.push([k,day.getDay()])}
+ if(list.length>62)return alert('एक बार में ज़्यादा से ज़्यादा 62 दिन भरें');
+ if(over&&!confirm('इन तारीखों में पहले से भरी जानकारी बदल जाएगी। जारी रखें?'))return;
+ let d=myLoad(),count=0,today=myKey();
+ list.forEach(([k,weekday])=>{
+  let old=d.days[k],isOff=off!==''&&weekday===Number(off),a=k<=today||att==='L'?att:'',next;
+  if(isOff){if(old&&!over)return;next={att:'W',shift:'',in:'',out:''}}
+  else if(over){if(!shift&&!a)return;next={att:a,shift:shift||old?.shift||'',in:old?.in||'',out:old?.out||''}}
+  else{if(old&&(old.att==='W'||old.att==='L'||old.att==='A'))return;next=Object.assign({att:'',shift:'',in:'',out:''},old);if(!next.shift)next.shift=shift;if(!next.att)next.att=a;if(old&&next.att===old.att&&next.shift===old.shift)return;if(!next.att&&!next.shift)return}
+  d.days[k]=next;count++});
+ if(!myStore(d))return;closeModal();document.getElementById('myMonth').value=from.slice(0,7);myRender();alert(count+' दिन भर दिए गए।');
 }
 function myRemind(){
  let d=myLoad(),lines=[];
