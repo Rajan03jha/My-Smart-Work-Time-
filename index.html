@@ -154,6 +154,7 @@ input,select,textarea{width:100%;padding:11px 12px;border:1px solid #ccd9e4;bord
 <div class="card dv-card" id="dayVideo"></div>
 <div id="hlRestore"></div>
 <div class="page active" id="dashboard">
+ <div class="card" id="myHomeRemind" style="border:2px solid #f0b429;background:#fffaf0;color:#123b5d;text-align:left"></div>
  <div class="section-title"><h2>Dashboard / डैशबोर्ड</h2><button class="smallbtn secondary" onclick="openMode()">Mode बदलें</button></div>
 <div class="card" style="padding:12px 10px"><div style="font-weight:850;font-size:16px;margin:2px 4px 8px">✨ मुख्य सेक्शन चुनें / Select Section</div><div class="section-nav" aria-label="App sections">
 <button class="active" data-page="dashboard" onclick="go('dashboard')"><span class="ico">🏠</span><b>1. Home</b><small>सारांश</small></button>
@@ -165,6 +166,7 @@ input,select,textarea{width:100%;padding:11px 12px;border:1px solid #ccd9e4;bord
 <button data-page="handover" onclick="go('handover')"><span class="ico">🔁</span><b>7. Shift</b><small>हैंडओवर</small></button>
 <button data-page="settings" onclick="go('settings')"><span class="ico">⚙️</span><b>8. Settings</b><small>सेटिंग</small></button>
 <button data-page="dutyPage" onclick="go('dutyPage')"><span class="ico">🗓️</span><b>9. मेरी ड्यूटी</b><small>हाज़िरी · सैलरी</small></button>
+<button data-page="patientPrint" onclick="go('patientPrint');myPatientList()"><span class="ico">🖨️</span><b>10. मरीज प्रिंट</b><small>डिटेल · QR</small></button>
 </div></div>
  <div class="card"><div class="notice blue-note"><b>Quick Start:</b> पहले Department बनाएं, फिर Building/Floor/Room/Unit और Bed संख्या जोड़ें। बेड पर टैप करके मरीज की एंट्री करें।</div>
  <div class="actions"><button onclick="go('rooms');openRoomForm()">＋ Add Room</button><button class="secondary" onclick="go('departments');openDeptForm()">＋ Department</button></div></div>
@@ -183,7 +185,7 @@ input,select,textarea{width:100%;padding:11px 12px;border:1px solid #ccd9e4;bord
 <div class="page" id="search">
  <div class="section-title"><h2>Search / खोजें</h2></div>
  <div class="searchbox"><input id="searchInput" placeholder="Patient, MRD Number, phone, doctor, department, building, zone, floor, ward, room, bed, equipment, staff..." oninput="searchRecords(this.value)"></div>
- <div id="searchResults"></div>
+ <div class="actions"><button class="secondary" onclick="myPrintAllPatients()">🖨️ सभी भर्ती मरीज़ों की सूची प्रिंट करें</button></div><div id="searchResults"></div>
 </div>
 <div class="page" id="handover">
  <div class="section-title"><h2>Shift Handover</h2></div>
@@ -197,8 +199,15 @@ input,select,textarea{width:100%;padding:11px 12px;border:1px solid #ccd9e4;bord
  <div class="card"><h3>Backup / Restore</h3><p class="small" style="color:var(--muted)">QR बहुत बड़ा होने पर JSON बैकअप से ट्रांसफर करें।</p><div class="actions"><button class="secondary" onclick="exportBackup()">Export Backup</button><button class="secondary" onclick="document.getElementById('importFile').click()">Import Backup</button><input type="file" id="importFile" accept=".json,application/json" class="hidden" onchange="importBackup(this.files[0])"></div></div>
  <div id="handoverHistory"></div>
 </div>
+<div class="page" id="patientPrint">
+ <div class="section-title"><h2>🖨️ मरीज की डिटेल प्रिंट</h2></div>
+ <div class="card"><input id="myPatientSearch" placeholder="नाम, MRD Number, Room या Doctor से खोजें" oninput="myPatientList()">
+  <div class="actions"><button onclick="myPrintAllPatients()">🖨️ सभी की सूची प्रिंट / PDF</button></div></div>
+ <div id="myPatientRows"></div>
+</div>
 <div class="page" id="dutyPage">
  <div class="section-title"><h2>🗓️ अपनी ड्यूटी का हिसाब भर दीजिए</h2></div>
+ <div class="card" id="myTabRemind" style="border:2px solid #f0b429;background:#fffaf0"></div>
  <div class="card"><div class="notice blue-note">तारीख पर टैप करके हाज़िरी और शिफ्ट भरें। आने वाले दिनों की शिफ्ट भी भर सकते हैं, ऐप खोलने पर याद दिलाई जाएगी।</div>
   <label>महीना</label><input type="month" id="myMonth" onchange="myRender()">
   <div class="actions"><button onclick="myEdit(myKey())">✍️ आज की ड्यूटी भरें (Manual Punch)</button><button class="secondary" onclick="myBulk()">📋 एक साथ भरें</button></div>
@@ -213,7 +222,9 @@ input,select,textarea{width:100%;padding:11px 12px;border:1px solid #ccd9e4;bord
   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="myCap" style="width:auto" onchange="myPaySave()"> PF सीमा ₹25,000 तक (अधिकतम ₹3,000)</label></div>
   <label>इस महीने की अन्य कटौती ₹</label><input type="number" min="0" inputmode="decimal" id="myOther" oninput="myExtraSave()">
   <label>कटौती किस बात की (वैकल्पिक)</label><input id="myOtherNote" placeholder="Advance / ESI / Loan" oninput="myExtraSave()">
-  <div id="mySalary" style="margin-top:12px"></div></div>
+  <div id="mySalary" style="margin-top:12px"></div>
+  <label>स्लिप पर आपका नाम (वैकल्पिक)</label><input id="myName" oninput="myNameSave()">
+  <div class="actions"><button onclick="myPrint()">🖨️ सैलरी स्लिप प्रिंट / PDF</button></div></div>
 </div>
 <div class="page" id="calendarPage">
  <div class="section-title"><h2>📅 Patient History Calendar / मरीज रिकॉर्ड कैलेंडर</h2><button class="secondary smallbtn" onclick="printSelectedDay()">🖨️ Print</button></div>
@@ -1573,7 +1584,7 @@ function rjWelcome(){if(document.getElementById('rjWelcome'))return;let m=rjGetM
 function rjCloseWelcome(){let w=document.getElementById('rjWelcome');if(!w)return;w.classList.remove('show');setTimeout(()=>w.remove(),350)}
 function render(){document.getElementById('modeChip').textContent=activeMode==='handover'?'Duty Handover Mode':'Personal Mode';let rooms=data.rooms||[],total=rooms.reduce((a,r)=>a+(Number(r.beds)||0),0),occupied=Object.values(data.patients).filter(p=>p.name&&p.status!=='away').length;renderUnitAvailability(rooms);document.getElementById('statRooms').textContent=rooms.length;document.getElementById('statBeds').textContent=total;document.getElementById('statOccupied').textContent=occupied;let nm=document.getElementById('staffName');if(nm&&nm.value!==staffName)nm.value=staffName;updateDutyUI();document.getElementById('dashboardRooms').innerHTML=rooms.slice(0,4).map(roomHTML).join('')||'<div class="empty">अभी कमरे नहीं बने। Add Room से शुरू करें।</div>';document.getElementById('deptList').innerHTML=data.departments.map(d=>`<div class="card item"><div><h3>${esc(d.name)}</h3><p>${data.rooms.filter(r=>r.deptId===d.id).length} rooms • ${Object.entries(data.patients).filter(([k,p])=>p.name&&data.rooms.some(r=>r.deptId===d.id&&k.startsWith(r.id+'_'))).length} patients ${d.note?'• '+esc(d.note):''}</p></div><button class="ghost smallbtn" onclick="openDepartmentPatients('${d.id}')">Patients</button><button class="ghost smallbtn" onclick="openDeptForm('${d.id}')">Edit</button></div>`).join('')||'<div class="empty">Department नहीं है।</div>';document.getElementById('roomList').innerHTML=rooms.filter(r=>Number(r.beds||0)===0||(r.roomType||'Ward/Bed Room')!=='Ward/Bed Room').map(roomHTML).join('')||'';let recent=Object.entries(data.patients).filter(([k,p])=>p.name).slice(-5).reverse();document.getElementById('recentPatients').innerHTML=recent.map(([k,p])=>patientResult(k,p)).join('')||'<div class="empty">Patient entry अभी नहीं है।</div>';document.getElementById('handoverHistory').innerHTML=(data.handoverLog||[]).slice(-5).reverse().map(h=>`<div class="card"><b>${esc(h.shift)} Shift</b><p class="small">${esc(h.from||'')} → ${esc(h.to||'')} · ${esc(h.time)}</p><p>${esc(h.notes||'')}</p></div>`).join('');renderEquipment();if(document.getElementById('searchInput'))searchRecords(document.getElementById('searchInput').value);rjRenderChart();rjUnitChips()}
 function openDepartmentPatients(deptId){let d=data.departments.find(x=>x.id===deptId),patients=Object.entries(data.patients).filter(([k,p])=>p.name&&data.rooms.some(r=>r.deptId===deptId&&k.startsWith(r.id+'_')));openModal(`<button class="close" onclick="closeModal()">✕</button><h2>👥 ${esc(d?.name||'Department')} • Patients</h2>${patients.map(([k,p])=>patientResult(k,p)).join('')||'<div class="empty">इस विभाग में मरीज नहीं हैं।</div>'}`)}
-function openBed(roomId,n,fresh=false){let r=data.rooms.find(x=>x.id===roomId),p=data.patients[bedKey(roomId,n)]||{};if(!r)return;openModal(`<button class="close" onclick="closeModal()">✕</button><h2>🛏️ Bed ${n} • Room ${esc(r.number)}</h2><p class="small">${locLine(r,n)}</p><label>Bed Status</label><select id="pStatus"><option value="available" ${!p.name&&!fresh?'selected':''}>Available</option><option value="occupied" ${p.name&&p.status!=='away'?'selected':''}>Occupied</option><option value="reserved" ${p.status==='reserved'?'selected':''}>Reserved</option><option value="away" ${p.status==='away'?'selected':''}>Patient Away / जांच या ऑपरेशन के लिए बाहर</option></select><div class="formgrid"><div class="full"><label>Patient Name</label><input id="pName" value="${esc(p.name)}"></div><div class="full"><label>Doctor</label><input id="pDoc" value="${esc(p.doctor||r.doctor)}"></div><div class="full"><label>Main Doctor</label><input id="pMainDoc" value="${esc(p.mainDoctor)}"></div><div class="full"><label>MRD Number</label><div style="display:flex;gap:6px;align-items:center"><input id="pId" value="${esc(p.patientId)}" placeholder="MRD Number" autocomplete="off" style="flex:1;min-width:0"><button type="button" class="smallbtn" style="white-space:nowrap" onclick="openMrdScanner()">📷 Scan</button></div></div><div><label>Age</label><input id="pAge" value="${esc(p.age)}"></div><div><label>Gender</label><select id="pGender"><option value="">Select</option><option ${p.gender==='Male'?'selected':''}>Male</option><option ${p.gender==='Female'?'selected':''}>Female</option><option ${p.gender==='Other'?'selected':''}>Other</option></select></div><div><label>Admission Date</label><input type="date" id="pDate" value="${esc(p.date)}"></div><div class="full"><label>Attendant Name</label><input id="pAtt" value="${esc(p.attendant)}"></div><div class="full"><label>Attendant Phone</label><input id="pPhone" type="tel" value="${esc(p.phone)}"></div><div class="full"><label>Away reason (if away)</label><input id="pAwayReason" value="${esc(p.awayReason)}" placeholder="X-ray / Operation / Investigation"></div><div class="full"><label>Notes</label><textarea id="pNotes">${esc(p.notes)}</textarea></div></div><div class="actions"><button onclick="saveBed('${roomId}',${n})">Save</button>${p.name?`<button class="secondary" onclick="markPatientReturn('${roomId}',${n})">↩️ Patient Returned</button><button class="secondary" onclick="changePatient('${roomId}',${n})">Change Patient</button><button class="danger" onclick="clearBed('${roomId}',${n})">Discharge</button>`:''}</div><div class="notice">Status रंग: Available = हरा, Occupied = लाल, Away = नारंगी, Reserved = बैंगनी।</div>`)}
+function openBed(roomId,n,fresh=false){let r=data.rooms.find(x=>x.id===roomId),p=data.patients[bedKey(roomId,n)]||{};if(!r)return;openModal(`<button class="close" onclick="closeModal()">✕</button><h2>🛏️ Bed ${n} • Room ${esc(r.number)}</h2><p class="small">${locLine(r,n)}</p><label>Bed Status</label><select id="pStatus"><option value="available" ${!p.name&&!fresh?'selected':''}>Available</option><option value="occupied" ${p.name&&p.status!=='away'?'selected':''}>Occupied</option><option value="reserved" ${p.status==='reserved'?'selected':''}>Reserved</option><option value="away" ${p.status==='away'?'selected':''}>Patient Away / जांच या ऑपरेशन के लिए बाहर</option></select><div class="formgrid"><div class="full"><label>Patient Name</label><input id="pName" value="${esc(p.name)}"></div><div class="full"><label>Doctor</label><input id="pDoc" value="${esc(p.doctor||r.doctor)}"></div><div class="full"><label>Main Doctor</label><input id="pMainDoc" value="${esc(p.mainDoctor)}"></div><div class="full"><label>MRD Number</label><div style="display:flex;gap:6px;align-items:center"><input id="pId" value="${esc(p.patientId)}" placeholder="MRD Number" autocomplete="off" style="flex:1;min-width:0"><button type="button" class="smallbtn" style="white-space:nowrap" onclick="openMrdScanner()">📷 Scan</button></div></div><div><label>Age</label><input id="pAge" value="${esc(p.age)}"></div><div><label>Gender</label><select id="pGender"><option value="">Select</option><option ${p.gender==='Male'?'selected':''}>Male</option><option ${p.gender==='Female'?'selected':''}>Female</option><option ${p.gender==='Other'?'selected':''}>Other</option></select></div><div><label>Admission Date</label><input type="date" id="pDate" value="${esc(p.date)}"></div><div class="full"><label>Attendant Name</label><input id="pAtt" value="${esc(p.attendant)}"></div><div class="full"><label>Attendant Phone</label><input id="pPhone" type="tel" value="${esc(p.phone)}"></div><div class="full"><label>Away reason (if away)</label><input id="pAwayReason" value="${esc(p.awayReason)}" placeholder="X-ray / Operation / Investigation"></div><div class="full"><label>Notes</label><textarea id="pNotes">${esc(p.notes)}</textarea></div></div><div class="actions"><button onclick="saveBed('${roomId}',${n})">Save</button>${p.name?`<button class="secondary" onclick="markPatientReturn('${roomId}',${n})">↩️ Patient Returned</button><button class="secondary" onclick="changePatient('${roomId}',${n})">Change Patient</button><button class="danger" onclick="clearBed('${roomId}',${n})">Discharge</button><button class="secondary" onclick="myPrintPatient('${roomId}',${n})">🖨️ Print</button>`:''}</div><div class="notice">Status रंग: Available = हरा, Occupied = लाल, Away = नारंगी, Reserved = बैंगनी।</div>`)}
 function saveBed(roomId,n){let status=document.getElementById('pStatus').value,name=document.getElementById('pName').value.trim(),key=bedKey(roomId,n);if(!name&&['occupied','away'].includes(status))return alert('मरीज का नाम भरें');if(status==='available')delete data.patients[key];else data.patients[key]={name,patientId:document.getElementById('pId').value.trim(),age:document.getElementById('pAge').value.trim(),gender:document.getElementById('pGender').value,date:document.getElementById('pDate').value,attendant:document.getElementById('pAtt').value.trim(),phone:document.getElementById('pPhone').value.trim(),doctor:document.getElementById('pDoc').value.trim(),mainDoctor:document.getElementById('pMainDoc').value.trim(),notes:document.getElementById('pNotes').value.trim(),status,awayReason:document.getElementById('pAwayReason').value.trim(),awaySince:status==='away'?(data.patients[key]?.awaySince||new Date().toISOString()):null};save();closeModal()}
 function markPatientReturn(roomId,n){let p=data.patients[bedKey(roomId,n)];if(p){p.status='occupied';p.awayReason='';p.awaySince=null;save();closeModal();alert('Patient वापस bed पर मार्क हो गया।')}}
 function patientResult(key,p){let r=data.rooms.find(r=>key.startsWith(r.id+'_')),n=key.split('_').pop();return `<div class="card item"><div><h3>${locLine(r,n)}</h3><p><b>${esc(p.name)}</b>${p.patientId?` (${esc(p.patientId)})`:''} · ${p.status==='away'?'🟠 Away: '+esc(p.awayReason||'Temporary'):''} · Doctor: ${esc(p.doctor||r?.doctor||'—')}</p></div><button class="smallbtn" onclick="openBed('${r?.id}',${n})">Open</button></div>`}
@@ -1709,6 +1720,7 @@ function myKey(offset=0){let d=new Date();d.setDate(d.getDate()+offset);return d
 function myNice(k){return new Date(k+'T00:00:00').toLocaleDateString('hi-IN',{weekday:'long',day:'numeric',month:'long'})}
 function myMonthValue(){let el=document.getElementById('myMonth');if(!el.value)el.value=myKey().slice(0,7);return el.value}
 function myRender(){
+ myCards();
  let d=myLoad(),m=myMonthValue(),[y,mo]=m.split('-').map(Number),days=new Date(y,mo,0).getDate(),first=new Date(y,mo-1,1).getDay(),today=myKey();
  let h=['रवि','सोम','मंगल','बुध','गुरु','शुक्र','शनि'].map(x=>`<div style="text-align:center;font-size:11px;font-weight:700">${x}</div>`).join('')+'<div></div>'.repeat(first);
  for(let n=1;n<=days;n++){let k=m+'-'+String(n).padStart(2,'0'),e=d.days[k]||{};
@@ -1716,6 +1728,7 @@ function myRender(){
  document.getElementById('myGrid').innerHTML=h;
  document.getElementById('myType').value=d.pay.type;document.getElementById('myDiv').value=d.pay.div;
  let x=d.extra[m]||{};[['myRate',d.pay.rate],['myBasic',d.pay.basic],['myOther',x.amount||''],['myOtherNote',x.note||'']].forEach(([id,val])=>{let el=document.getElementById(id);if(document.activeElement!==el)el.value=val});
+ let nm=document.getElementById('myName');if(document.activeElement!==nm)nm.value=d.name||'';
  document.getElementById('myPf').checked=d.pay.pf;document.getElementById('myCap').checked=d.pay.cap;
  mySalary();
 }
@@ -1777,18 +1790,71 @@ function myBulkSave(){
   d.days[k]=next;count++});
  if(!myStore(d))return;closeModal();document.getElementById('myMonth').value=from.slice(0,7);myRender();alert(count+' दिन भर दिए गए।');
 }
+function myDayText(d,offset){
+ let e=d.days[myKey(offset)];if(!e)return '';
+ if(e.att==='W')return 'आपका Week Off है';if(e.att==='L')return 'आपकी छुट्टी (Leave) है';if(e.att==='A')return '';
+ return e.shift?`आपकी <b>${MY_SHIFTS[e.shift]}</b> शिफ्ट है${e.in?' · समय '+esc(e.in):''}`:'';
+}
+function myCards(){
+ let d=myLoad(),html='<b>⏰ ड्यूटी रिमाइंडर</b>'+[[0,'आज'],[1,'कल']].map(([o,word])=>`<p style="margin:8px 0 0"><b>${word}:</b> ${myDayText(d,o)||'शिफ्ट नहीं भरी है'}</p>`).join('');
+ document.getElementById('myTabRemind').innerHTML=html;
+ // the home reminder sits right under the header, above the patient graph
+ let hero=document.querySelector('.hero'),card=document.getElementById('myHomeRemind');if(hero&&hero.nextElementSibling!==card)hero.after(card);
+ card.style.display=document.getElementById('dashboard').classList.contains('active')?'':'none';
+ document.getElementById('myHomeRemind').innerHTML=html+`<div class="actions"><button class="smallbtn" onclick="go('dutyPage')">मेरी ड्यूटी खोलें</button></div>`;
+}
 function myRemind(){
- let d=myLoad(),lines=[];
- [[0,'आज'],[1,'कल']].forEach(([o,word])=>{let e=d.days[myKey(o)];if(!e)return;let text='';
-  if(e.att==='W')text='आपका Week Off है';else if(e.att==='L')text='आपकी छुट्टी (Leave) है';else if(e.att==='A')return;
-  else if(e.shift)text=`आपकी <b>${MY_SHIFTS[e.shift]}</b> शिफ्ट है${e.in?' · समय '+esc(e.in):''}`;
-  if(text)lines.push(`<p style="font-size:15px"><b>${word}</b> (${myNice(myKey(o))})<br>${text}</p>`)});
+ myCards();
+ let d=myLoad(),lines=[[0,'आज'],[1,'कल']].filter(([o])=>myDayText(d,o)).map(([o,word])=>`<p style="font-size:15px"><b>${word}</b> (${myNice(myKey(o))})<br>${myDayText(d,o)}</p>`);
  if(!lines.length)return;
  document.getElementById('myRemindText').innerHTML=lines.join('');document.getElementById('myRemind').style.display='flex';
 }
+function myNameSave(){let d=myLoad();d.name=document.getElementById('myName').value;myStore(d)}
+function myPrint(){
+ let d=myLoad(),m=myMonthValue(),x=myCalc(d,m),daily=d.pay.type==='daily',rs=v=>'₹'+v.toLocaleString('en-IN',{maximumFractionDigits:2});
+ if(!x.rate)return alert('पहले सैलरी या दिहाड़ी की रकम भरें');
+ let note=(d.extra[m]||{}).note,month=new Date(m+'-01T00:00:00').toLocaleDateString('hi-IN',{month:'long',year:'numeric'});
+ let rows=[['नाम',esc(d.name)||'—'],['महीना',month],['वेतन का प्रकार',daily?'दिहाड़ी':'महीने की तनख्वाह'],[daily?'एक दिन की दिहाड़ी':'महीने की सैलरी',rs(x.rate)],...Object.keys(MY_ATT).map(k=>[MY_ATT[k][0],x.c[k]+' दिन']),['कटौती से पहले',rs(x.total)],['PF (12%)','− '+rs(x.pf)],['अन्य कटौती'+(note?' ('+esc(note)+')':''),'− '+rs(x.other)],['<b>हाथ में अनुमानित</b>','<b>'+rs(x.net)+'</b>']];
+ document.getElementById('mySlip').innerHTML=`<h2>सैलरी का अनुमानित हिसाब</h2><p><b>(स्वयं भरा हुआ · मान्य सैलरी स्लिप नहीं)</b></p><table>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table><div style="border:2px solid #000;padding:10px;margin-top:14px;font-size:12px;line-height:1.7"><b>ज़रूरी सूचना: यह कोई मान्य (आधिकारिक) सैलरी स्लिप नहीं है।</b><br>इसमें दिया गया डेटा उपयोगकर्ता ने खुद मैनुअली भरा है। यह हिसाब राजन झा के Hospital Bed Manager एप्लीकेशन से बनाया गया है।<br>यह सिर्फ़ अपने अनुसार की गई एक गिनती है कि भरी गई ड्यूटी के हिसाब से अनुमानित रकम कितनी होनी चाहिए। इसे वेतन या आय के प्रमाण के रूप में इस्तेमाल न करें।</div>${myQrBlock()}`;
+ document.body.classList.add('my-print');window.print();
+}
+const MY_QR_LINK='https://rajan03jha.github.io/Rajan-Special-Gift-My-follower/';
+function myQrBlock(){
+ let q=new RJQRCore(-1,RJQRLevel.L);q.addData(MY_QR_LINK);q.make();let n=q.getModuleCount(),path='';
+ for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))path+=`M${c+4} ${r+4}h1v1h-1z`;
+ return `<div class="my-qr" style="display:flex;gap:12px;align-items:center;margin-top:14px;break-inside:avoid;color:#000"><svg viewBox="0 0 ${n+8} ${n+8}" width="130" height="130" shape-rendering="crispEdges" style="flex:none;background:#fff"><path fill="#000" d="${path}"/></svg><div style="font-size:12px;line-height:1.6;text-align:left"><b>हमारे और भी एप्लीकेशन डाउनलोड करने के लिए इस QR कोड को स्कैन कीजिए और अच्छे से बेहतरीन टूल्स पाइए।</b><br>राजन झा</div></div>`;
+}
+function mySheet(title,body){
+ document.getElementById('mySlip').innerHTML=`<h2>${title}</h2><p>प्रिंट: ${new Date().toLocaleString('hi-IN')}</p>${body}<p>गोपनीय जानकारी: केवल अधिकृत स्टाफ़ के लिए। डेटा मैनुअली भरा गया है, यह अस्पताल का आधिकारिक मेडिकल रिकॉर्ड नहीं है। (राजन झा का Hospital Bed Manager ऐप)</p>${myQrBlock()}`;
+ document.body.classList.add('my-print');window.print();
+}
+const myTable=rows=>`<table>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+function myPrintPatient(roomId,n){
+ let r=data.rooms.find(x=>x.id===roomId),p=data.patients[bedKey(roomId,n)];if(!r||!p||!p.name)return alert('पहले मरीज की जानकारी Save करें');
+ mySheet('मरीज की जानकारी',myTable([['Patient Name',p.name],['MRD Number',p.patientId],['Age / Gender',[p.age,p.gender].filter(Boolean).join(' / ')],['Building / Room / Bed',[r.building,r.floor,'Room '+r.number,'Bed '+n].filter(Boolean).join(' · ')],['Department / Unit',[deptName(r.deptId),r.unit].filter(Boolean).join(' · ')],['Doctor',p.doctor],['Main Doctor',p.mainDoctor],['Admission Date',p.date],['Status',p.status],['Away reason',p.status==='away'?p.awayReason:''],['Attendant',p.attendant],['Attendant Phone',p.phone],['Notes',p.notes]].map(([a,b])=>[a,esc(b)||'—'])));
+}
+function myPatientList(){
+ let q=document.getElementById('myPatientSearch').value.trim().toLowerCase(),out=[];
+ (data.rooms||[]).forEach(r=>{for(let i=1;i<=Number(r.beds||0);i++){let p=data.patients[bedKey(r.id,i)];if(!p||!p.name||!([p.name,p.patientId,r.number,p.doctor].join(' ').toLowerCase().includes(q)))continue;
+  out.push(`<div class="card"><b>${esc(p.name)}</b><p class="small">MRD: ${esc(p.patientId)||'—'} · Room ${esc(r.number)} · Bed ${i} · Doctor: ${esc(p.doctor||r.doctor)||'—'}</p><button class="smallbtn" onclick="myPrintPatient('${r.id}',${i})">🖨️ पूरी डिटेल प्रिंट</button></div>`)}});
+ document.getElementById('myPatientRows').innerHTML=out.join('')||'<div class="empty">कोई मरीज नहीं मिला।</div>';
+}
+function myPrintAllPatients(){
+ let rows=[];(data.rooms||[]).forEach(r=>{for(let i=1;i<=Number(r.beds||0);i++){let p=data.patients[bedKey(r.id,i)];if(p&&p.name)rows.push([esc(r.number)+' / '+i,esc(p.name),esc(p.patientId)||'—',esc([p.age,p.gender].filter(Boolean).join(' / '))||'—',esc(p.doctor||r.doctor)||'—',esc(p.status)])}});
+ if(!rows.length)return alert('प्रिंट के लिए कोई मरीज नहीं है');
+ mySheet('भर्ती मरीज़ों की सूची ('+rows.length+')',myTable([['<b>Room / Bed</b>','<b>Name</b>','<b>MRD</b>','<b>Age / Gender</b>','<b>Doctor</b>','<b>Status</b>'],...rows]));
+}
+// History prints also carry the app QR
+window.addEventListener('beforeprint',()=>{if(document.body.classList.contains('my-print'))return;let box=document.getElementById('calendarDayReport');if(box&&!box.querySelector('.my-qr'))box.insertAdjacentHTML('beforeend',myQrBlock())});
+['printSelectedDay','printCalendarMonth'].forEach(name=>{let original=window[name];window[name]=function(){document.body.classList.remove('my-print');return original.apply(this,arguments)}});
+window.addEventListener('afterprint',()=>document.body.classList.remove('my-print'));
+const myOriginalGo=go;go=function(id){myOriginalGo(id);myCards()};
 let myHiddenAt=0;
-document.addEventListener('visibilitychange',()=>{if(document.hidden)myHiddenAt=Date.now();else if(myHiddenAt&&Date.now()-myHiddenAt>3600000)myRemind()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)myHiddenAt=Date.now();else if(myHiddenAt&&Date.now()-myHiddenAt>60000){myRender();myRemind()}});
 myRender();myRemind();
 </script>
+<div id="mySlip"></div>
+<style>#mySlip{display:none}
+@media print{body.my-print>*:not(#mySlip){display:none!important}body.my-print>#mySlip{display:block!important;padding:10px;color:#000}#mySlip table{width:100%;border-collapse:collapse}#mySlip td{border:1px solid #555;padding:7px;font-size:13px}}</style>
 </body>
 </html>

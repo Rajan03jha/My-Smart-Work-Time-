@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hospital-bed-manager-v15-20261129';
+const CACHE_NAME = 'hospital-bed-manager-v17-20261129';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
