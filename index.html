@@ -154,7 +154,6 @@ input,select,textarea{width:100%;padding:11px 12px;border:1px solid #ccd9e4;bord
 <div class="card dv-card" id="dayVideo"></div>
 <div id="hlRestore"></div>
 <div class="page active" id="dashboard">
- <div class="card" id="myHomeRemind" style="border:2px solid #f0b429;background:#fffaf0;color:#123b5d;text-align:left"></div>
  <div class="section-title"><h2>Dashboard / डैशबोर्ड</h2><button class="smallbtn secondary" onclick="openMode()">Mode बदलें</button></div>
 <div class="card" style="padding:12px 10px"><div style="font-weight:850;font-size:16px;margin:2px 4px 8px">✨ मुख्य सेक्शन चुनें / Select Section</div><div class="section-nav" aria-label="App sections">
 <button class="active" data-page="dashboard" onclick="go('dashboard')"><span class="ico">🏠</span><b>1. Home</b><small>सारांश</small></button>
@@ -207,7 +206,8 @@ input,select,textarea{width:100%;padding:11px 12px;border:1px solid #ccd9e4;bord
 </div>
 <div class="page" id="dutyPage">
  <div class="section-title"><h2>🗓️ अपनी ड्यूटी का हिसाब भर दीजिए</h2></div>
- <div class="card" id="myTabRemind" style="border:2px solid #f0b429;background:#fffaf0"></div>
+ <div class="card"><h3>⏰ रिमाइंडर</h3><label>रिमाइंडर का समय (खाली = ऐप खोलते ही)</label><input type="time" id="myRemindTime" onchange="myTimeSave()">
+  <p class="small">तय समय पर ऐप खुला हो तो पॉपअप आएगा, नहीं तो उस समय के बाद ऐप खोलने पर। ऐप बंद होने पर घंटी नहीं बजेगी, पक्के अलार्म के लिए फ़ोन की घड़ी में भी लगाएँ।</p></div>
  <div class="card"><div class="notice blue-note">तारीख पर टैप करके हाज़िरी और शिफ्ट भरें। आने वाले दिनों की शिफ्ट भी भर सकते हैं, ऐप खोलने पर याद दिलाई जाएगी।</div>
   <label>महीना</label><input type="month" id="myMonth" onchange="myRender()">
   <div class="actions"><button onclick="myEdit(myKey())">✍️ आज की ड्यूटी भरें (Manual Punch)</button><button class="secondary" onclick="myBulk()">📋 एक साथ भरें</button></div>
@@ -1703,9 +1703,10 @@ function closeMrdScanner(){
 }
 </script>
 <div id="myRemind" style="display:none;position:fixed;inset:0;z-index:99990;background:#0b2036aa;align-items:center;justify-content:center;padding:20px">
- <div style="background:#fff;border-radius:20px;padding:20px;max-width:320px;width:100%;text-align:center">
+ <div style="position:relative;background:#fff;border-radius:20px;padding:20px;max-width:320px;width:100%;text-align:center">
+  <button type="button" aria-label="बंद करें" onclick="myRemindClose()" style="position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:50%;padding:0;background:#eef2f6;color:#123b5d;font-size:20px">✕</button>
   <div style="font-size:34px">⏰</div><h2 style="margin:4px 0 10px">शिफ्ट रिमाइंडर</h2><div id="myRemindText"></div>
-  <button type="button" style="width:100%;margin-top:12px" onclick="document.getElementById('myRemind').style.display='none'">ठीक है, याद रहेगा</button>
+  <button type="button" style="width:100%;margin-top:12px" onclick="myRemindClose()">ठीक है, याद रहेगा</button>
  </div>
 </div>
 <script>
@@ -1720,7 +1721,6 @@ function myKey(offset=0){let d=new Date();d.setDate(d.getDate()+offset);return d
 function myNice(k){return new Date(k+'T00:00:00').toLocaleDateString('hi-IN',{weekday:'long',day:'numeric',month:'long'})}
 function myMonthValue(){let el=document.getElementById('myMonth');if(!el.value)el.value=myKey().slice(0,7);return el.value}
 function myRender(){
- myCards();
  let d=myLoad(),m=myMonthValue(),[y,mo]=m.split('-').map(Number),days=new Date(y,mo,0).getDate(),first=new Date(y,mo-1,1).getDay(),today=myKey();
  let h=['रवि','सोम','मंगल','बुध','गुरु','शुक्र','शनि'].map(x=>`<div style="text-align:center;font-size:11px;font-weight:700">${x}</div>`).join('')+'<div></div>'.repeat(first);
  for(let n=1;n<=days;n++){let k=m+'-'+String(n).padStart(2,'0'),e=d.days[k]||{};
@@ -1728,6 +1728,7 @@ function myRender(){
  document.getElementById('myGrid').innerHTML=h;
  document.getElementById('myType').value=d.pay.type;document.getElementById('myDiv').value=d.pay.div;
  let x=d.extra[m]||{};[['myRate',d.pay.rate],['myBasic',d.pay.basic],['myOther',x.amount||''],['myOtherNote',x.note||'']].forEach(([id,val])=>{let el=document.getElementById(id);if(document.activeElement!==el)el.value=val});
+ document.getElementById('myRemindTime').value=d.time||'';
  let nm=document.getElementById('myName');if(document.activeElement!==nm)nm.value=d.name||'';
  document.getElementById('myPf').checked=d.pay.pf;document.getElementById('myCap').checked=d.pay.cap;
  mySalary();
@@ -1795,20 +1796,29 @@ function myDayText(d,offset){
  if(e.att==='W')return 'आपका Week Off है';if(e.att==='L')return 'आपकी छुट्टी (Leave) है';if(e.att==='A')return '';
  return e.shift?`आपकी <b>${MY_SHIFTS[e.shift]}</b> शिफ्ट है${e.in?' · समय '+esc(e.in):''}`:'';
 }
-function myCards(){
- let d=myLoad(),html='<b>⏰ ड्यूटी रिमाइंडर</b>'+[[0,'आज'],[1,'कल']].map(([o,word])=>`<p style="margin:8px 0 0"><b>${word}:</b> ${myDayText(d,o)||'शिफ्ट नहीं भरी है'}</p>`).join('');
- document.getElementById('myTabRemind').innerHTML=html;
- // the home reminder sits right under the header, above the patient graph
- let hero=document.querySelector('.hero'),card=document.getElementById('myHomeRemind');if(hero&&hero.nextElementSibling!==card)hero.after(card);
- card.style.display=document.getElementById('dashboard').classList.contains('active')?'':'none';
- document.getElementById('myHomeRemind').innerHTML=html+`<div class="actions"><button class="smallbtn" onclick="go('dutyPage')">मेरी ड्यूटी खोलें</button></div>`;
+let myHideTimer=null,myAudio=null;
+document.addEventListener('pointerdown',()=>{try{myAudio=myAudio||new (window.AudioContext||window.webkitAudioContext)();myAudio.resume()}catch(e){}});
+function myBeep(){
+ try{if(navigator.vibrate)navigator.vibrate([200,100,200]);if(!myAudio)return;
+  [0,.35,.7].forEach(t=>{let o=myAudio.createOscillator(),g=myAudio.createGain(),at=myAudio.currentTime+t;o.frequency.value=880;g.gain.value=.2;o.connect(g);g.connect(myAudio.destination);o.start(at);o.stop(at+.2)})}catch(e){}
 }
+function myRemindClose(){clearTimeout(myHideTimer);document.getElementById('myRemind').style.display='none'}
 function myRemind(){
- myCards();
  let d=myLoad(),lines=[[0,'आज'],[1,'कल']].filter(([o])=>myDayText(d,o)).map(([o,word])=>`<p style="font-size:15px"><b>${word}</b> (${myNice(myKey(o))})<br>${myDayText(d,o)}</p>`);
- if(!lines.length)return;
+ if(!lines.length)return false;
+ // wait until the welcome screen is closed, so the popup is actually seen
+ if(document.getElementById('rjWelcome')){setTimeout(myRemindCheck,1000);return false}
  document.getElementById('myRemindText').innerHTML=lines.join('');document.getElementById('myRemind').style.display='flex';
+ clearTimeout(myHideTimer);myHideTimer=setTimeout(myRemindClose,15000);return true;
 }
+// with a time set: once a day, at that time or on the first open after it
+function myRemindCheck(){
+ let d=myLoad();if(!d.time){if(myOpenPending&&(myRemind()||!document.getElementById('rjWelcome')))myOpenPending=false;return}
+ let now=new Date(),hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'),mark=myKey()+' '+d.time;
+ if(hm<d.time||d.shown===mark)return;
+ if(myRemind()){let x=myLoad();x.shown=mark;myStore(x);myBeep()}
+}
+function myTimeSave(){let d=myLoad();d.time=document.getElementById('myRemindTime').value;delete d.shown;myStore(d);myOpenPending=false;myRemindCheck()}
 function myNameSave(){let d=myLoad();d.name=document.getElementById('myName').value;myStore(d)}
 function myPrint(){
  let d=myLoad(),m=myMonthValue(),x=myCalc(d,m),daily=d.pay.type==='daily',rs=v=>'₹'+v.toLocaleString('en-IN',{maximumFractionDigits:2});
@@ -1848,10 +1858,9 @@ function myPrintAllPatients(){
 window.addEventListener('beforeprint',()=>{if(document.body.classList.contains('my-print'))return;let box=document.getElementById('calendarDayReport');if(box&&!box.querySelector('.my-qr'))box.insertAdjacentHTML('beforeend',myQrBlock())});
 ['printSelectedDay','printCalendarMonth'].forEach(name=>{let original=window[name];window[name]=function(){document.body.classList.remove('my-print');return original.apply(this,arguments)}});
 window.addEventListener('afterprint',()=>document.body.classList.remove('my-print'));
-const myOriginalGo=go;go=function(id){myOriginalGo(id);myCards()};
-let myHiddenAt=0;
-document.addEventListener('visibilitychange',()=>{if(document.hidden)myHiddenAt=Date.now();else if(myHiddenAt&&Date.now()-myHiddenAt>60000){myRender();myRemind()}});
-myRender();myRemind();
+let myHiddenAt=0,myOpenPending=true;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)myHiddenAt=Date.now();else if(myHiddenAt&&Date.now()-myHiddenAt>60000){myRender();myOpenPending=true;myRemindCheck()}});
+myRender();setTimeout(myRemindCheck,800);setInterval(myRemindCheck,20000);
 </script>
 <div id="mySlip"></div>
 <style>#mySlip{display:none}
